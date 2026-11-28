@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lirai-proto",
+    "crates/lirai-privileged",
+    "crates/lirai-core",
+    "crates/lirai-voice",
+    "crates/lirai-brain",
+    "crates/lirai-lan-worker",
+]
+exclude = [
+    "lirai-studio-ui",
+]
+
+[workspace.package]
+version = "2.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["Lirai OS Contributors"]
+
+[workspace.dependencies]
+lirai-proto = { path = "crates/lirai-proto" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+subtle = "2"
+rusqlite = { version = "0.32", features = ["bundled"] }
+regex = "1"
+rand = "0.8"
+tempfile = "3"

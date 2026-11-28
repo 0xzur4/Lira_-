@@ -1,0 +1,7 @@
+# Lirai OS v2.1 User Service Preset
+# Core + HUD are always enabled; brain + voice start only when AI is enabled
+# (kept cleanly stopped/disabled in Pure OS Mode / AI Off).
+enable lirai-core.service
+enable lirai-hud.service
+disable lirai-brain.service
+disable lirai-voice.service

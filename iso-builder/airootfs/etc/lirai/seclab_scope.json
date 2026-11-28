@@ -1,0 +1,40 @@
+{
+  "$schema_version": "2.1",
+  "_doc": "Lirai OS SecLab Authorized Target Scope. Directly deserializable into lirai_proto::SecLabScope and enforced at the Linux kernel level via nftables (table inet lirai_seclab_scope, cgroup 0x00100001). Outbound SecLab packets to any IPv4 address outside authorized_cidrs are unconditionally dropped by the kernel.",
+  "_security_notice": "Owned by root:root (0644). Modifying authorized targets requires Ring 3 physical_nonce approval in lirai-hud via lirai-privileged.",
+  "_schema": {
+    "authorized_cidrs": "Required (Vec<String> in lirai_proto::SecLabScope): Authorized IPv4/IPv6 CIDR target ranges populated into nftables @authorized_targets (default loopback + RFC1918 lab subnet).",
+    "authorized_domains": "Optional (Vec<String> in lirai_proto::SecLabScope): Allowlisted local lab domains verified against authorized_cidrs.",
+    "cgroup_id": "Required (String in lirai_proto::SecLabScope): Hexadecimal net_cls cgroup classid matched by 'meta cgroup == ...' (default 0x00100001).",
+    "version": "Configuration schema version string.",
+    "enforcement": "Must remain 'kernel-nftables' so scope cannot be bypassed by container scripts or prompt injection.",
+    "nft_table": "Kernel nftables family and table name managed by lirai-privileged/src/firewall.rs.",
+    "nft_set": "Dynamic IPv4 interval set populated from authorized_cidrs.",
+    "default_profile": "Active security profile at boot: 'daily' | 'seclab_standard' | 'seclab_netaudit'.",
+    "denied_cidrs_override": "High-risk metadata/link-local addresses always denied even if overlapping a broader range.",
+    "require_ring3_for_netaudit": "When true, SecLab NetAudit (rootful --network=host) cannot start without a physical_nonce.",
+    "subvolume_path": "Dedicated BTRFS subvolume (@seclab) supporting < 1s clean lab reset.",
+    "log_prefix": "Kernel dmesg/journald log prefix emitted on dropped out-of-scope packets."
+  },
+  "version": "2.1",
+  "enforcement": "kernel-nftables",
+  "cgroup_id": "0x00100001",
+  "nft_table": "inet lirai_seclab_scope",
+  "nft_set": "authorized_targets",
+  "default_profile": "daily",
+  "authorized_cidrs": [
+    "127.0.0.0/8",
+    "10.10.0.0/16"
+  ],
+  "authorized_domains": [
+    "localhost",
+    "lab.local",
+    "ctf.local"
+  ],
+  "denied_cidrs_override": [
+    "169.254.169.254/32"
+  ],
+  "require_ring3_for_netaudit": true,
+  "subvolume_path": "/var/lib/lirai-seclab",
+  "log_prefix": "SECLAB_SCOPE_DROP: "
+}

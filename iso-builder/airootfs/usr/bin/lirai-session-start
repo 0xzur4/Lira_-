@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+# Lirai OS v2.1 Minimal Wayland Session Launcher
+# Invoked by: kwin_wayland --xwayland --exit-with-session /usr/bin/lirai-session-start
+# STRICTLY NO plasmashell! Runs KDE KWin Minimal + Qt6 lirai-hud + user daemons.
+
+set -uo pipefail
+
+# 1. Configure Wayland, Layer-Shell, and Accessibility environment
+export XDG_SESSION_TYPE="wayland"
+export XDG_CURRENT_DESKTOP="Lirai:KDE"
+export XDG_SESSION_DESKTOP="Lirai"
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_WAYLAND_SHELL_INTEGRATION="layer-shell"
+export QT_ACCESSIBILITY="1"
+export GTK_MODULES="gail:atk-bridge"
+export MOZ_ENABLE_WAYLAND="1"
+export ELECTRON_OZONE_PLATFORM_HINT="auto"
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+
+# On VM software graphics (VirtualBox/QEMU/VMware), avoid WebKitGTK DMABUF blank-window issues
+if grep -qiE "VirtualBox|QEMU|VMware|Bochs" /sys/class/dmi/id/product_name 2>/dev/null; then
+    export WEBKIT_DISABLE_DMABUF_RENDERER="1"
+fi
+
+# Initialize session log early so startup diagnostics are always preserved
+mkdir -p "${XDG_DATA_HOME}/lirai" 2>/dev/null || true
+SESSION_LOG="${XDG_DATA_HOME}/lirai/session.log"
+exec >>"${SESSION_LOG}" 2>&1
+echo "[$(date -Is)] [lirai-session-start] Starting Lirai OS v2.1 Minimal Wayland session (user=${USER:-unknown}, display=${WAYLAND_DISPLAY:-unset})"
+
+# Propagate session environment to D-Bus and systemd --user
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment --systemd \
+        WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
+        XDG_SESSION_DESKTOP QT_QPA_PLATFORM QT_WAYLAND_SHELL_INTEGRATION \
+        QT_ACCESSIBILITY GTK_MODULES MOZ_ENABLE_WAYLAND \
+        WEBKIT_DISABLE_DMABUF_RENDERER 2>/dev/null || true
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user import-environment \
+        WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
+        XDG_SESSION_DESKTOP QT_QPA_PLATFORM QT_WAYLAND_SHELL_INTEGRATION \
+        QT_ACCESSIBILITY GTK_MODULES MOZ_ENABLE_WAYLAND \
+        WEBKIT_DISABLE_DMABUF_RENDERER 2>/dev/null || true
+fi
+
+# 2. Prepare runtime socket directory and separate @lirai_state link
+#    Keeping ~/.local/share/lirai/state backed by /var/lib/lirai-state ensures
+#    BTRFS @home Undo snapshots NEVER roll back lirai_state.db or theme_history.
+mkdir -p -m 0700 "${XDG_RUNTIME_DIR}/lirai" || true
+mkdir -p "${XDG_CONFIG_HOME}/lirai/brain/skills" || true
+mkdir -p "${XDG_DATA_HOME}/lirai/models" || true
+
+STATE_TARGET="/var/lib/lirai-state/${USER}"
+STATE_LINK="${XDG_DATA_HOME}/lirai/state"
+if [[ -d "/var/lib/lirai-state" ]]; then
+    if mkdir -m 0700 -p "${STATE_TARGET}"; then
+        if [[ ! -e "${STATE_LINK}" && ! -L "${STATE_LINK}" ]]; then
+            ln -s "${STATE_TARGET}" "${STATE_LINK}" || true
+        fi
+    else
+        echo "[$(date -Is)] [WARN] Could not create ${STATE_TARGET}; ensuring fallback ${STATE_LINK}"
+        mkdir -m 0700 -p "${STATE_LINK}" || true
+    fi
+else
+    mkdir -m 0700 -p "${STATE_LINK}" || true
+fi
+
+# 3. Seed default user-editable cognition templates on first login (never overwrite edits)
+DEFAULT_COGNITION="/usr/share/lirai/default-home"
+USER_BRAIN_DIR="${XDG_CONFIG_HOME}/lirai/brain"
+if [[ -d "${DEFAULT_COGNITION}" ]]; then
+    for doc in SOUL.md AGENT.md USER.md; do
+        if [[ -f "${DEFAULT_COGNITION}/${doc}" && ! -f "${USER_BRAIN_DIR}/${doc}" ]]; then
+            cp -n "${DEFAULT_COGNITION}/${doc}" "${USER_BRAIN_DIR}/${doc}" || true
+        fi
+    done
+    if [[ -d "${DEFAULT_COGNITION}/skills" ]]; then
+        for skill_dir in "${DEFAULT_COGNITION}/skills"/*; do
+            [[ -d "${skill_dir}" ]] || continue
+            skill_name="$(basename "${skill_dir}")"
+            mkdir -p "${USER_BRAIN_DIR}/skills/${skill_name}" || true
+            if [[ -f "${skill_dir}/SKILL.md" && ! -f "${USER_BRAIN_DIR}/skills/${skill_name}/SKILL.md" ]]; then
+                cp -n "${skill_dir}/SKILL.md" "${USER_BRAIN_DIR}/skills/${skill_name}/SKILL.md" || true
+            fi
+        done
+    fi
+fi
+
+# 4. Determine Pure OS Mode (AI Off) vs AI Active state BEFORE starting HUD
+PURE_OS_MARKER="${XDG_CONFIG_HOME}/lirai/pure-os-mode"
+FIRSTBOOT_DONE="${XDG_CONFIG_HOME}/lirai/firstboot-done"
+STATE_DB="${STATE_LINK}/lirai_state.db"
+
+is_pure_os_mode() {
+    if [[ -f "${PURE_OS_MARKER}" ]]; then
+        return 0
+    fi
+    if [[ -f "${STATE_DB}" ]] && command -v sqlite3 >/dev/null 2>&1; then
+        local ai_enabled
+        ai_enabled="$(sqlite3 "${STATE_DB}" "SELECT value FROM os_settings WHERE key='ai_enabled' LIMIT 1;" 2>/dev/null || true)"
+        if [[ "${ai_enabled}" == "false" ]]; then
+            return 0
+        fi
+    fi
+    return 1
+}
+
+if is_pure_os_mode; then
+    export LIRAI_AI_ENABLED="false"
+else
+    export LIRAI_AI_ENABLED="true"
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user set-environment LIRAI_AI_ENABLED="${LIRAI_AI_ENABLED}" || true
+fi
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment --systemd LIRAI_AI_ENABLED 2>/dev/null || true
+fi
+
+# 5. Start graphical-session target + always-on lightweight Lirai services (Core + HUD)
+#    Never abort kwin_wayland on transient systemd unit failures; fall back to direct launch.
+HUD_FALLBACK_PID=""
+CORE_FALLBACK_PID=""
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user start graphical-session.target || true
+    systemctl --user start lirai-session.target lirai-core.service lirai-hud.service || true
+fi
+
+sleep 0.5
+if ! systemctl --user is-active --quiet lirai-core.service 2>/dev/null; then
+    if [[ -x "/usr/bin/lirai-core" ]] && ! pgrep -u "$(id -u)" -x lirai-core >/dev/null 2>&1; then
+        echo "[$(date -Is)] [WARN] lirai-core.service inactive; starting /usr/bin/lirai-core directly"
+        /usr/bin/lirai-core >>"${SESSION_LOG}" 2>&1 &
+        CORE_FALLBACK_PID="$!"
+    fi
+fi
+
+if ! systemctl --user is-active --quiet lirai-hud.service 2>/dev/null; then
+    if [[ -x "/usr/bin/lirai-hud" ]] && ! pgrep -u "$(id -u)" -x lirai-hud >/dev/null 2>&1; then
+        echo "[$(date -Is)] [WARN] lirai-hud.service inactive; starting /usr/bin/lirai-hud directly"
+        /usr/bin/lirai-hud >>"${SESSION_LOG}" 2>&1 &
+        HUD_FALLBACK_PID="$!"
+    fi
+fi
+
+# 6. Branch strictly according to Pure OS Mode / First-Boot Wizard / AI Active
+if [[ "${LIRAI_AI_ENABLED}" == "false" ]]; then
+    # Pure OS Mode (AI Off): guarantee brain & voice stay completely stopped (<= 450 MB RAM)
+    systemctl --user stop lirai-brain.service lirai-voice.service 2>/dev/null || true
+elif [[ ! -f "${FIRSTBOOT_DONE}" ]]; then
+    # Initial login: show 3-choice First-Boot AI Setup Wizard + Graphical Time Zone Picker
+    # (1) Auto-Recommended Pack | (2) Custom HF/Local GGUF Browser | (3) Continue Without AI
+    if [[ -x "/usr/bin/lirai-studio-ui" ]]; then
+        echo "[$(date -Is)] [lirai-session-start] Launching First-Boot Wizard (/usr/bin/lirai-studio-ui --first-boot)"
+        /usr/bin/lirai-studio-ui --first-boot >>"${SESSION_LOG}" 2>&1 &
+    fi
+else
+    # AI Enabled: start Cognitive Brain + Full-Duplex Voice daemons
+    systemctl --user start lirai-brain.service lirai-voice.service || true
+fi
+
+# 7. Keep Wayland session alive cleanly until explicit logout or termination signal
+SESSION_RUNNING=1
+cleanup() {
+    SESSION_RUNNING=0
+    echo "[$(date -Is)] [lirai-session-start] Shutting down Lirai OS Wayland session"
+    if [[ -n "${HUD_FALLBACK_PID}" ]]; then
+        kill "${HUD_FALLBACK_PID}" 2>/dev/null || true
+    fi
+    if [[ -n "${CORE_FALLBACK_PID}" ]]; then
+        kill "${CORE_FALLBACK_PID}" 2>/dev/null || true
+    fi
+    systemctl --user stop lirai-session.target 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
+if command -v systemd-notify >/dev/null 2>&1; then
+    systemd-notify --ready 2>/dev/null || true
+fi
+
+while [[ "${SESSION_RUNNING}" -eq 1 ]]; do
+    if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet lirai-session.target 2>/dev/null; then
+        sleep 2
+    elif [[ -n "${HUD_FALLBACK_PID}" ]] && kill -0 "${HUD_FALLBACK_PID}" 2>/dev/null; then
+        sleep 2
+    elif pgrep -u "$(id -u)" -x lirai-hud >/dev/null 2>&1; then
+        sleep 2
+    else
+        # Keep session alive gracefully if HUD is briefly restarting, rather than dropping back to SDDM
+        sleep 2
+    fi
+done

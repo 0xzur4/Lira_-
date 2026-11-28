@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Lirai OS v2.1
+Description=Lirai OS v2.1 Midnight Glassmorphic Aura Boot Splash with LUKS2 Passphrase Support
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/lirai
+ScriptFile=/usr/share/plymouth/themes/lirai/lirai.script

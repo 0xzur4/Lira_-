@@ -1,0 +1,28 @@
+[Unit]
+Description=Lirai HUD Always-On Qt6/QML Wayland Layer-Shell Overlay (~45-65 MB RAM)
+Documentation=file:///etc/lirai/AGENT_SYSTEM.md
+PartOf=lirai-session.target
+After=graphical-session.target lirai-core.service
+Wants=lirai-core.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/lirai-hud
+Restart=on-failure
+RestartSec=1s
+Environment=QT_QPA_PLATFORM=wayland
+Environment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+Environment=QT_QUICK_CONTROLS_STYLE=Basic
+Environment=LIRAI_BRAIN_SOCK=%t/lirai/brain.sock
+Environment=LIRAI_CORE_SOCK=%t/lirai/core.sock
+Environment=LIRAI_VOICE_SOCK=%t/lirai/voice.sock
+Environment=LIRAI_PRIV_SOCK=/run/lirai-sys/priv.sock
+
+# Note: NoNewPrivileges and PrivateTmp are intentionally omitted here so
+# AppArmor Pux dock transitions (lirai-studio-ui, konsole, dolphin, firefox)
+# and setuid sudo/pkexec (Install OS -> Calamares) work cleanly under AppArmor.
+MemoryAccounting=yes
+MemoryMax=384M
+
+[Install]
+WantedBy=lirai-session.target

@@ -1,0 +1,20 @@
+[package]
+name = "lirai-proto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Shared IPC contracts, protocol types, WCAG theme tokens, and async length-prefixed framing for Lirai OS v2.1"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
+subtle.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

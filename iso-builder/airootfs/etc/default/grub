@@ -1,0 +1,13 @@
+# Lirai OS v2.1 — Default GRUB Configuration
+# Explicit AppArmor + Landlock + Lockdown + Yama + Integrity + BPF LSM stack
+# plus Plymouth quiet splash.
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=3
+GRUB_DISTRIBUTOR="Lirai OS"
+GRUB_CMDLINE_LINUX_DEFAULT="lsm=landlock,lockdown,yama,integrity,apparmor,bpf quiet splash"
+GRUB_CMDLINE_LINUX=""
+GRUB_PRELOAD_MODULES="part_gpt part_msdos btrfs luks2"
+GRUB_ENABLE_CRYPTODISK=y
+GRUB_GFXMODE=auto
+GRUB_GFXPAYLOAD_LINUX=keep
+GRUB_DISABLE_RECOVERY=true

@@ -1,0 +1,113 @@
+# Lirai OS v2.1 Package Manifest (x86_64)
+# Kernel: linux-zen (native binder_linux for Waydroid + low desktop/audio latency)
+# Compositor: KDE KWin Minimal Wayland + Qt6 Layer-Shell HUD
+# STRICTLY NO plasmashell / plasma-workspace / plasma-desktop!
+
+# --- Base System, Kernel & Secure Boot ---
+base
+linux-zen
+linux-zen-headers
+linux-firmware
+amd-ucode
+intel-ucode
+mkinitcpio
+mkinitcpio-archiso
+sbctl
+grub
+syslinux
+efibootmgr
+os-prober
+cryptsetup
+lvm2
+btrfs-progs
+dosfstools
+e2fsprogs
+zram-generator
+
+# --- GPU Drivers & Vulkan/VAAPI (VA-API Mesa driver provided natively by mesa) ---
+mesa
+vulkan-radeon
+vulkan-intel
+vulkan-mesa-layers
+nvidia-open-dkms
+nvidia-utils
+intel-media-driver
+
+# --- KDE KWin Minimal Wayland + Qt6 Layer-Shell HUD (NO plasmashell!) ---
+kwin
+plasma-wayland-protocols
+qt6-base
+qt6-declarative
+qt6-wayland
+qt6-5compat
+layer-shell-qt
+kwindowsystem
+kconfig
+libei
+xdg-desktop-portal
+xdg-desktop-portal-kde
+xdg-desktop-portal-gtk
+xorg-xwayland
+at-spi2-core
+dbus
+polkit
+polkit-kde-agent
+sddm
+plymouth
+
+# --- Audio (PipeWire Full-Duplex) & Networking ---
+pipewire
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+wireplumber
+gst-plugin-pipewire
+networkmanager
+bluez
+bluez-utils
+upower
+avahi
+nss-mdns
+iw
+wpa_supplicant
+
+# --- Security, Storage, Containers & Universal App Hub ---
+apparmor
+nftables
+sqlite
+podman
+crun
+slirp4netns
+fuse-overlayfs
+distrobox
+flatpak
+gamemode
+lib32-gamemode
+
+# --- Installer & On-Demand Studio UI Runtime ---
+calamares
+webkit2gtk-4.1
+gtk4
+libadwaita
+
+# --- Minimal Essential Pure OS Apps & Fonts ---
+breeze-icons
+breeze-gtk
+dolphin
+konsole
+firefox
+inter-font
+ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-emoji
+
+# --- Core CLI Utilities ---
+sudo
+jq
+curl
+wget
+rsync
+nano
+vim
+openssh
+reflector

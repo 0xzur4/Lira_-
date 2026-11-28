@@ -1,0 +1,65 @@
+# Lirai OS v2.1 — AppArmor Confinement Profile for lirai-brain
+# User-session Cognitive Loader, Adaptive Router, SQLite-vec, llama-server manager.
+# Strictly denies /dev/input/*, ~/.ssh, ~/.gnupg, /.lirai_snapshots, and /etc/lirai writes.
+
+abi <abi/3.0>,
+
+#include <tunables/global>
+
+profile lirai-brain /usr/bin/lirai-brain flags=(attach_disconnected) {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+  #include <abstractions/ssl_certs>
+
+  # Executable and local inference server binaries
+  /usr/bin/lirai-brain mr,
+  /usr/bin/llama-server Pix,
+  /usr/bin/bitnet-server Pix,
+  /usr/local/bin/llama-server Pix,
+  /usr/local/bin/bitnet-server Pix,
+
+  # Localhost inference HTTP (127.0.0.1:11435) + optional HF download / LAN offload
+  network inet stream,
+  network inet dgram,
+  network inet6 stream,
+  network unix stream,
+
+  # IPC sockets
+  owner /run/user/[0-9]*/lirai/ rw,
+  owner /run/user/[0-9]*/lirai/** rw,
+  /run/lirai-sys/priv.sock rw,
+
+  # Read-only immutable system guardrails & default cognition templates
+  /etc/lirai/AGENT_SYSTEM.md r,
+  /etc/lirai/seclab_scope.json r,
+  /usr/share/lirai/** r,
+
+  # User cognition files, GGUF/ONNX models, and @lirai_state SQLite database
+  owner @{HOME}/.config/lirai/** rw,
+  owner @{HOME}/.local/share/lirai/** rwk,
+  owner /var/lib/lirai-state/** rwk,
+
+  # Hardware profiling (RAM, CPU, GPU/VRAM) and semantic file indexing (read-only)
+  @{PROC}/meminfo r,
+  @{PROC}/cpuinfo r,
+  @{PROC}/@{pid}/** r,
+  /sys/class/drm/** r,
+  /sys/devices/** r,
+  /dev/dri/** rw,
+  /dev/nvidia* rw,
+  owner @{HOME}/Documents/** r,
+  owner @{HOME}/Projects/** r,
+  owner @{HOME}/Downloads/** r,
+  owner @{HOME}/Desktop/** r,
+
+  # --- HARD SECURITY DENIALS (Immutable Guardrails & Anti-Exfiltration) ---
+  deny /dev/input/** rwx,
+  deny /etc/lirai/** w,
+  deny /etc/lirai/AGENT_SYSTEM.md w,
+  deny /etc/shadow r,
+  deny /etc/gshadow r,
+  deny /.lirai_snapshots/** rwk,
+  deny owner @{HOME}/.ssh/** rwk,
+  deny owner @{HOME}/.gnupg/** rwk,
+  deny owner @{HOME}/.local/share/keyrings/** rwk,
+}

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Lirai OS v2.1 — Post-Install Hardening & sbctl Secure Boot Signing Helper
+# Invoked by Calamares modules/shellprocess_sbctl.conf inside the installed target root.
+
+set -euo pipefail
+
+echo "[lirai-sbctl-setup] Cleaning Live-ISO-only autologin, sudoers, live user, and firstboot mask..."
+rm -f /etc/sudoers.d/10-lirai-live \
+      /etc/sddm.conf.d/99-lirai-live-autologin.conf \
+      /etc/systemd/system/systemd-firstboot.service
+if id -u lirai >/dev/null 2>&1; then
+    userdel -r lirai 2>/dev/null || true
+fi
+getent group lirai >/dev/null 2>&1 || groupadd -r lirai
+
+echo "[lirai-sbctl-setup] Locking immutable guardrail & snapshot permissions..."
+mkdir -p /.lirai_snapshots /var/lib/lirai-state /var/lib/lirai-seclab /etc/lirai
+chown root:root /.lirai_snapshots
+chmod 0700 /.lirai_snapshots
+chown root:lirai /var/lib/lirai-state 2>/dev/null || chown root:root /var/lib/lirai-state
+chmod 1770 /var/lib/lirai-state
+chown root:lirai /var/lib/lirai-seclab 2>/dev/null || chown root:root /var/lib/lirai-seclab
+chmod 0750 /var/lib/lirai-seclab
+
+if [[ -f /etc/lirai/AGENT_SYSTEM.md ]]; then
+    chown root:root /etc/lirai/AGENT_SYSTEM.md
+    chmod 0444 /etc/lirai/AGENT_SYSTEM.md
+fi
+
+if [[ -f /etc/lirai/seclab_scope.json ]]; then
+    chown root:root /etc/lirai/seclab_scope.json
+    chmod 0644 /etc/lirai/seclab_scope.json
+fi
+
+echo "[lirai-sbctl-setup] Removing live-ISO archiso hook and rebuilding installed initramfs..."
+rm -f /etc/mkinitcpio.conf.d/zz-archiso-live.conf
+
+echo "[lirai-sbctl-setup] Configuring Plymouth theme 'lirai'..."
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    plymouth-set-default-theme lirai || true
+fi
+
+if command -v mkinitcpio >/dev/null 2>&1; then
+    mkinitcpio -p linux-zen || echo "[lirai-sbctl-setup] Warning: mkinitcpio -p linux-zen deferred."
+fi
+
+echo "[lirai-sbctl-setup] Checking UEFI Secure Boot status via sbctl..."
+if [[ ! -d /sys/firmware/efi/efivars ]]; then
+    echo "[lirai-sbctl-setup] Non-UEFI (BIOS) boot detected; skipping sbctl signing."
+    exit 0
+fi
+
+if ! command -v sbctl >/dev/null 2>&1; then
+    echo "[lirai-sbctl-setup] sbctl binary not installed; skipping Secure Boot signing."
+    exit 0
+fi
+
+# Generate Secure Boot keys if not yet created
+if [[ ! -d /usr/share/secureboot/keys ]]; then
+    sbctl create-keys || echo "[lirai-sbctl-setup] Warning: sbctl create-keys deferred."
+fi
+
+# Enroll keys ONLY when firmware is in UEFI Setup Mode (never break already-locked machines)
+SBCTL_STATUS="$(sbctl status 2>/dev/null || true)"
+if echo "${SBCTL_STATUS}" | grep -qi "Setup Mode:.*Enabled"; then
+    echo "[lirai-sbctl-setup] UEFI Setup Mode active — enrolling custom Lirai OS + Microsoft keys..."
+    sbctl enroll-keys --microsoft || echo "[lirai-sbctl-setup] Warning: key enrollment deferred to user."
+else
+    echo "[lirai-sbctl-setup] UEFI is not in Setup Mode; keys created and binaries will be signed for manual enrollment."
+fi
+
+# Sign linux-zen kernel and GRUB UEFI bootloader binary
+for target in \
+    /boot/vmlinuz-linux-zen \
+    /boot/efi/EFI/LiraiOS/grubx64.efi \
+    /boot/efi/EFI/BOOT/BOOTX64.EFI; do
+    if [[ -f "${target}" ]]; then
+        echo "[lirai-sbctl-setup] Signing ${target}..."
+        sbctl sign -s "${target}" || echo "[lirai-sbctl-setup] Warning: failed to sign ${target}"
+    fi
+done
+
+echo "[lirai-sbctl-setup] Completed successfully."

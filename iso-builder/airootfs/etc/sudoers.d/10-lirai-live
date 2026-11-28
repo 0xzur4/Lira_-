@@ -1,0 +1,2 @@
+# Lirai OS v2.1 Live ISO passwordless sudo (removed post-install by lirai-sbctl-setup)
+lirai ALL=(ALL:ALL) NOPASSWD: ALL

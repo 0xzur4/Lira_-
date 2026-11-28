@@ -1,0 +1,15 @@
+#!/usr/sbin/nft -f
+# Lirai OS v2.1 — Profil 2: SecLab Scope Enforcement (Aktif pada subnet/cgroup kontainer SecLab!)
+# Kernel MENJATUHKAN otomatis semua paket keluar SecLab yang menuju IP di luar @authorized_targets!
+# Dikelola oleh lirai-privileged/src/firewall.rs & seclab.rs
+
+table inet lirai_seclab_scope {
+    set authorized_targets {
+        type ipv4_addr; flags interval;
+        elements = { 127.0.0.0/8, 10.10.0.0/16 } # Diisi dinamis oleh seclab.rs dari seclab_scope.json
+    }
+    chain seclab_egress {
+        type filter hook output priority -10; policy accept;
+        meta cgroup == 0x00100001 ip daddr != @authorized_targets log prefix "SECLAB_SCOPE_DROP: " drop
+    }
+}

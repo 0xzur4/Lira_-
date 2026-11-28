@@ -1,0 +1,9 @@
+# Lirai OS v2.1 System Service Preset
+enable lirai-privileged.service
+enable apparmor.service
+enable nftables.service
+enable sddm.service
+enable NetworkManager.service
+enable bluetooth.service
+enable avahi-daemon.service
+enable systemd-zram-setup@zram0.service

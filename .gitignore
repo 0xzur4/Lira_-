@@ -1,0 +1,66 @@
+# ==============================================================================
+# Lirai OS v2.1 — Root .gitignore
+# ==============================================================================
+
+# --- Rust / Cargo build artifacts ---
+target/
+**/*.rs.bk
+
+# --- Node / pnpm / Frontend / Tauri build artifacts ---
+node_modules/
+lirai-studio-ui/dist/
+*.tsbuildinfo
+.pnpm-store/
+
+# --- CMake / C++ / Qt6 build artifacts ---
+lirai-hud/build/
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
+
+# --- ISO images, archiso workdirs & VM disk images ---
+/out/
+/iso-builder/out/
+/iso-builder/work/
+*.iso
+*.iso.sha256
+*.qcow2
+*.vdi
+*.vmdk
+*.img
+
+# --- Staged compiled ELF binaries inside iso-builder/airootfs/usr/bin/ ---
+# NOTE: Intentionally lists ONLY compiled binaries so tracked script
+#       /iso-builder/airootfs/usr/bin/lirai-session-start is NEVER ignored!
+/iso-builder/airootfs/usr/bin/lirai-privileged
+/iso-builder/airootfs/usr/bin/lirai-core
+/iso-builder/airootfs/usr/bin/lirai-voice
+/iso-builder/airootfs/usr/bin/lirai-brain
+/iso-builder/airootfs/usr/bin/lirai-lan-worker
+/iso-builder/airootfs/usr/bin/lirai-hud
+/iso-builder/airootfs/usr/bin/lirai-studio-ui
+
+# --- Local AI model weights & runtime SQLite databases ---
+*.gguf
+*.onnx
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+
+# --- Python caches ---
+__pycache__/
+*.pyc
+*.pyo
+
+# --- OS, IDE, editor & environment clutter ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+.env
+.env.local
+*.log
+

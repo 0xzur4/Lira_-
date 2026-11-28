@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Lirai OS (KWin Minimal Wayland)
+Comment=Lirai OS v2.1 AI-Native Desktop powered by KDE KWin Minimal Wayland without plasmashell
+Exec=kwin_wayland --xwayland --exit-with-session /usr/bin/lirai-session-start
+TryExec=kwin_wayland
+Type=Application
+DesktopNames=Lirai;KDE
+X-KDE-Wayland-Session=true

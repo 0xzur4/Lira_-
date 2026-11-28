@@ -1,0 +1,28 @@
+[workspace]
+
+[package]
+name = "lirai-studio-ui"
+version = "2.1.0"
+description = "Lirai OS v2.1 On-Demand Studio UI (Tauri v2 — 0 MB RAM when closed)"
+authors = ["Lirai OS Contributors"]
+edition = "2021"
+
+[lib]
+name = "lirai_studio_ui_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+sha2 = "0.10"
+hex = "0.4"
+tokio = { version = "1", features = ["net", "io-util", "time", "sync"] }

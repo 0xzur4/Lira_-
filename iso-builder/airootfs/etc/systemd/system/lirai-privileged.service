@@ -1,0 +1,56 @@
+[Unit]
+Description=Lirai OS Privileged System Daemon (BTRFS Snapshots, nftables Shield/SecLab, Ring 3 Guard, evdev Mouse-Yield)
+Documentation=file:///etc/lirai/AGENT_SYSTEM.md
+After=local-fs.target systemd-tmpfiles-setup.service nftables.service apparmor.service
+Before=display-manager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/lirai-privileged
+Restart=on-failure
+RestartSec=1s
+
+# Privilege Separation: root with strictly bounded capabilities; socket shared with 'lirai' group
+User=root
+Group=lirai
+UMask=0007
+RuntimeDirectory=lirai-sys
+RuntimeDirectoryMode=0770
+Environment=LIRAI_PRIV_SOCK=/run/lirai-sys/priv.sock
+Environment=LIRAI_AGENT_SYSTEM_PATH=/etc/lirai/AGENT_SYSTEM.md
+Environment=LIRAI_SECLAB_SCOPE_PATH=/etc/lirai/seclab_scope.json
+Environment=LIRAI_SNAPSHOT_ROOT=/.lirai_snapshots
+Environment=RUST_LOG=info
+
+# Minimal Capabilities required for:
+# - CAP_SYS_ADMIN: BTRFS RO snapshots, subvolume reset (@seclab), container namespaces
+# - CAP_NET_ADMIN: nftables Daily Shield & SecLab kernel Scope Guard
+# - CAP_DAC_READ_SEARCH / CAP_DAC_OVERRIDE / CAP_FOWNER / CAP_CHOWN: BTRFS reflink undo, pacman, evdev RO watch
+# - CAP_SETUID / CAP_SETGID: SecLab rootless/rootful privilege switching
+# - CAP_AUDIT_READ / CAP_SYS_PTRACE: Sentinel process/anomaly monitoring
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_NET_ADMIN CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN CAP_SETUID CAP_SETGID CAP_AUDIT_READ CAP_SYS_PTRACE
+AmbientCapabilities=CAP_SYS_ADMIN CAP_NET_ADMIN CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN CAP_SETUID CAP_SETGID CAP_AUDIT_READ CAP_SYS_PTRACE
+
+# Filesystem & Kernel Hardening (AGENT_SYSTEM.md remains strictly Read-Only even to this daemon!)
+ProtectSystem=strict
+ReadOnlyPaths=/etc/lirai/AGENT_SYSTEM.md
+ReadWritePaths=/run/lirai-sys /.lirai_snapshots /var/lib/lirai-state /var/lib/lirai-seclab /home /usr /opt /etc/lirai/seclab_scope.json /etc/nftables /var/lib/pacman /var/cache/pacman
+ProtectKernelModules=yes
+ProtectClock=yes
+ProtectHostname=yes
+PrivateTmp=yes
+
+# Device Hardening: READ-ONLY access to /dev/input/event* (yield_watch.rs reads ONLY REL_X, REL_Y, KEY_ESC)
+DevicePolicy=closed
+DeviceAllow=/dev/input/event* r
+DeviceAllow=/dev/btrfs-control rw
+DeviceAllow=/dev/null rw
+DeviceAllow=/dev/urandom r
+
+# Resource Bounds (~15-20 MB typical RSS)
+MemoryAccounting=yes
+MemoryMax=128M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

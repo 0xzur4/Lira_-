@@ -1,0 +1,33 @@
+[Unit]
+Description=Lirai Brain Cognitive Daemon (Cognitive Loader, Adaptive Router, SQLite-vec, llama.cpp/bitnet.cpp)
+Documentation=file:///etc/lirai/AGENT_SYSTEM.md
+PartOf=lirai-session.target
+After=lirai-core.service
+Requires=lirai-core.service
+# Pure OS Mode / AI Off Gate: Never start when user disabled AI!
+ConditionPathExists=!%E/lirai/pure-os-mode
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/mkdir -p -m 0700 %t/lirai
+ExecStart=/usr/bin/lirai-brain
+Restart=on-failure
+RestartSec=2s
+# Allow vram_manager.rs to handle llama-server child OOM and auto-downgrade cleanly
+OOMPolicy=continue
+Environment=LIRAI_BRAIN_SOCK=%t/lirai/brain.sock
+Environment=LIRAI_CORE_SOCK=%t/lirai/core.sock
+Environment=LIRAI_VOICE_SOCK=%t/lirai/voice.sock
+Environment=LIRAI_PRIV_SOCK=/run/lirai-sys/priv.sock
+Environment=LIRAI_AGENT_SYSTEM_PATH=/etc/lirai/AGENT_SYSTEM.md
+Environment=LIRAI_COGNITION_DIR=%E/lirai/brain
+Environment=LIRAI_STATE_DIR=%h/.local/share/lirai/state
+Environment=LIRAI_MODELS_DIR=%h/.local/share/lirai/models
+Environment=RUST_LOG=info
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryAccounting=yes
+
+[Install]
+WantedBy=lirai-session.target

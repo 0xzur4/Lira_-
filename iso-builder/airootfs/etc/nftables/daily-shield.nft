@@ -1,0 +1,15 @@
+#!/usr/sbin/nft -f
+# Lirai OS v2.1 — Profil 1: Daily Shield (Default — Blokir total semua koneksi masuk)
+# Dikelola oleh lirai-privileged/src/firewall.rs
+
+table inet lirai_shield {
+    chain input {
+        type filter hook input priority 0; policy drop;
+        iifname "lo" accept
+        ct state established,related accept
+        icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } accept
+    }
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}

@@ -1,0 +1,72 @@
+# Lirai OS v2.1 — AppArmor Confinement Profile for lirai-core
+# User-session OS/KWin/AT-SPI2/libei/Theme/AppHub daemon.
+# Strictly denies direct /dev/input/* (anti-keylogger), ~/.ssh, ~/.gnupg,
+# /.lirai_snapshots writes, and /etc/lirai/AGENT_SYSTEM.md modification.
+
+abi <abi/3.0>,
+
+#include <tunables/global>
+
+profile lirai-core /usr/bin/lirai-core flags=(attach_disconnected) {
+  #include <abstractions/base>
+  #include <abstractions/dbus-session-strict>
+  #include <abstractions/dbus-strict>
+  #include <abstractions/fonts>
+  #include <abstractions/nameservice>
+
+  # Executable and runtime libraries
+  /usr/bin/lirai-core mr,
+  /usr/lib/** mr,
+  /usr/bin/kwriteconfig6 Pix,
+  /usr/bin/flatpak Pix,
+  /usr/bin/waydroid Pix,
+  /usr/bin/gamemoderun Pix,
+  /usr/bin/libreoffice Pix,
+
+  # IPC sockets (user runtime + privileged system socket)
+  owner /run/user/[0-9]*/lirai/ rw,
+  owner /run/user/[0-9]*/lirai/** rw,
+  /run/lirai-sys/priv.sock rw,
+  owner /run/user/[0-9]*/wayland-* rw,
+  owner /run/user/[0-9]*/bus rw,
+  owner /run/user/[0-9]*/at-spi/bus* rw,
+  owner /run/user/[0-9]*/pipewire-* rw,
+  /run/dbus/system_bus_socket rw,
+  /dev/shm/** rwk,
+
+  # Read-only immutable system guardrails & theme configs
+  /etc/lirai/AGENT_SYSTEM.md r,
+  /etc/lirai/seclab_scope.json r,
+  /etc/xdg/** r,
+  /usr/share/** r,
+  /usr/share/libdrm/** r,
+  /usr/share/zoneinfo/** r,
+
+  # User workspace, theme targets (KDE/Qt6/GTK4), cache, and Lirai data
+  owner @{HOME}/** rw,
+  owner @{HOME}/.cache/** rwk,
+  owner @{HOME}/.config/kdeglobals rwk,
+  owner @{HOME}/.config/kwinrc rwk,
+  owner @{HOME}/.config/gtk-4.0/** rw,
+  owner @{HOME}/.config/gtk-3.0/** rw,
+  owner @{HOME}/.config/lirai/** rw,
+  owner @{HOME}/.local/share/lirai/** rw,
+  owner /var/lib/lirai-state/** rw,
+
+  # On-demand vision GPU / DRI access
+  /dev/dri/** rw,
+  /sys/devices/** r,
+  /sys/class/** r,
+  @{PROC}/@{pid}/** r,
+
+  # --- HARD SECURITY DENIALS (Immutable Guardrails & Anti-Keylogger) ---
+  deny /dev/input/** rwx,
+  deny /etc/lirai/** w,
+  deny /etc/lirai/AGENT_SYSTEM.md w,
+  deny /etc/shadow r,
+  deny /etc/gshadow r,
+  deny /.lirai_snapshots/** rwk,
+  deny owner @{HOME}/.ssh/** rwk,
+  deny owner @{HOME}/.gnupg/** rwk,
+  deny owner @{HOME}/.local/share/keyrings/** rwk,
+}

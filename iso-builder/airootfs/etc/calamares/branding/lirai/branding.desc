@@ -1,0 +1,39 @@
+# Lirai OS v2.1 — Calamares Branding Descriptor
+---
+componentName: lirai
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1024px,680px
+windowPlacement: center
+
+sidebar: widget
+navigation: widget
+
+strings:
+  productName: Lirai OS
+  shortProductName: Lirai
+  version: 2.1
+  shortVersion: 2.1
+  versionedName: Lirai OS v2.1 (Audit-Verified)
+  shortVersionedName: Lirai 2.1
+  bootloaderEntryName: LiraiOS
+  productUrl: https://liraios.org
+  supportUrl: https://liraios.org/docs
+  knownIssuesUrl: https://liraios.org/issues
+  releaseNotesUrl: https://liraios.org/releases/v2.1
+
+images:
+  productLogo: "logo.svg"
+  productIcon: "logo.svg"
+  productWelcome: "logo.svg"
+
+slideshow: "show.qml"
+slideshowAPI: 2
+
+style:
+  SidebarBackground: "#0B1020"
+  SidebarText: "#E2E8F0"
+  SidebarTextCurrent: "#FFFFFF"
+  SidebarBackgroundCurrent: "#1D4ED8"

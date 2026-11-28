@@ -1,0 +1,113 @@
+# Lirai OS v2.1 — Plymouth Boot Splash Script
+# Renders a midnight obsidian backdrop, pulsing Lirai Aura glyph,
+# smooth progress indicator, and native LUKS2 unlock prompt without external bitmaps.
+
+Window.SetBackgroundTopColor(0.035, 0.051, 0.102);
+Window.SetBackgroundBottomColor(0.067, 0.094, 0.176);
+
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
+center_x = screen_width / 2;
+center_y = screen_height / 2;
+
+# Brand title and subtitle
+title_image = Image.Text("L I R A I   O S", 0.94, 0.97, 1.0, 1.0, "Inter Bold 24");
+title_sprite = Sprite(title_image);
+title_sprite.SetX(center_x - title_image.GetWidth() / 2);
+title_sprite.SetY(center_y - 36);
+title_sprite.SetZ(10);
+
+subtitle_image = Image.Text("v2.1  •  linux-zen  •  KWin Minimal", 0.58, 0.67, 0.80, 0.9, "Inter 11");
+subtitle_sprite = Sprite(subtitle_image);
+subtitle_sprite.SetX(center_x - subtitle_image.GetWidth() / 2);
+subtitle_sprite.SetY(center_y + 8);
+subtitle_sprite.SetZ(10);
+
+# Pulsing aura indicator above the title
+aura_image = Image.Text("◎", 0.22, 0.74, 0.97, 1.0, "Inter Bold 38");
+aura_sprite = Sprite(aura_image);
+aura_sprite.SetX(center_x - aura_image.GetWidth() / 2);
+aura_sprite.SetY(center_y - 108);
+aura_sprite.SetZ(12);
+
+# Status message line
+message_sprite = Sprite();
+message_sprite.SetZ(15);
+
+# Boot progress text indicator
+progress_sprite = Sprite();
+progress_sprite.SetZ(15);
+
+# LUKS2 password dialog sprites
+prompt_sprite = Sprite();
+prompt_sprite.SetZ(20);
+bullets_sprite = Sprite();
+bullets_sprite.SetZ(20);
+
+global.tick = 0;
+
+fun refresh_callback() {
+    global.tick += 1;
+    pulse = 0.55 + 0.45 * Math.Sin(global.tick * 0.09);
+    aura_sprite.SetOpacity(pulse);
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun boot_progress_callback(duration, progress) {
+    percent = Math.Int(progress * 100);
+    if (percent > 100) percent = 100;
+    if (percent < 0) percent = 0;
+
+    filled = Math.Int(percent / 5);
+    bar = "";
+    for (i = 0; i < 20; i++) {
+        if (i < filled) {
+            bar += "━";
+        } else {
+            bar += "─";
+        }
+    }
+    prog_img = Image.Text(bar + "  " + percent + "%", 0.38, 0.78, 0.98, 0.95, "JetBrains Mono 11");
+    progress_sprite.SetImage(prog_img);
+    progress_sprite.SetX(center_x - prog_img.GetWidth() / 2);
+    progress_sprite.SetY(center_y + 62);
+}
+Plymouth.SetBootProgressFunction(boot_progress_callback);
+
+fun message_callback(text) {
+    msg_img = Image.Text(text, 0.72, 0.80, 0.90, 0.9, "Inter 10");
+    message_sprite.SetImage(msg_img);
+    message_sprite.SetX(center_x - msg_img.GetWidth() / 2);
+    message_sprite.SetY(center_y + 102);
+}
+Plymouth.SetMessageFunction(message_callback);
+
+fun display_password_callback(prompt, bullets) {
+    prompt_img = Image.Text(prompt, 0.95, 0.97, 1.0, 1.0, "Inter 12");
+    prompt_sprite.SetImage(prompt_img);
+    prompt_sprite.SetX(center_x - prompt_img.GetWidth() / 2);
+    prompt_sprite.SetY(center_y + 52);
+    prompt_sprite.SetOpacity(1);
+
+    dots = "";
+    for (i = 0; i < bullets; i++) {
+        dots += "• ";
+    }
+    if (bullets == 0) {
+        dots = "Enter LUKS2 passphrase...";
+    }
+    dots_img = Image.Text(dots, 0.22, 0.74, 0.97, 1.0, "JetBrains Mono 13");
+    bullets_sprite.SetImage(dots_img);
+    bullets_sprite.SetX(center_x - dots_img.GetWidth() / 2);
+    bullets_sprite.SetY(center_y + 82);
+    bullets_sprite.SetOpacity(1);
+    progress_sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+    prompt_sprite.SetOpacity(0);
+    bullets_sprite.SetOpacity(0);
+    progress_sprite.SetOpacity(1);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);

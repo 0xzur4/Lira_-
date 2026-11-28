@@ -1,0 +1,42 @@
+# Lirai OS v2.1 — AppArmor Confinement Profile for lirai-voice
+# User-session Full-Duplex PipeWire AEC + Silero VAD + Sherpa-ONNX STT + Piper/Kokoro TTS.
+# 100% LOCAL CPU-ONLY: Explicitly denies ALL IPv4/IPv6 network traffic!
+
+abi <abi/3.0>,
+
+#include <tunables/global>
+
+profile lirai-voice /usr/bin/lirai-voice flags=(attach_disconnected) {
+  #include <abstractions/base>
+  #include <abstractions/audio>
+
+  /usr/bin/lirai-voice mr,
+
+  # Local Unix sockets only (PipeWire + Lirai IPC)
+  network unix stream,
+  network unix dgram,
+
+  owner /run/user/[0-9]*/lirai/ rw,
+  owner /run/user/[0-9]*/lirai/** rw,
+  owner /run/user/[0-9]*/pipewire-* rw,
+  owner /run/user/[0-9]*/pulse/** rw,
+  /dev/shm/** rw,
+
+  # Voice models (ONNX wake word, Silero VAD, Sherpa-ONNX STT, Piper/Kokoro TTS)
+  owner @{HOME}/.local/share/lirai/models/** r,
+  owner @{HOME}/.config/lirai/** r,
+  /usr/share/lirai/** r,
+  @{PROC}/cpuinfo r,
+  @{PROC}/@{pid}/** r,
+
+  # --- HARD SECURITY DENIALS (Zero Network, Zero Credentials, Zero Keylogger) ---
+  deny network inet,
+  deny network inet6,
+  deny /dev/input/** rwx,
+  deny /etc/lirai/** w,
+  deny /etc/shadow r,
+  deny /.lirai_snapshots/** rwk,
+  deny owner @{HOME}/.ssh/** rwk,
+  deny owner @{HOME}/.gnupg/** rwk,
+  deny owner @{HOME}/.local/share/keyrings/** rwk,
+}

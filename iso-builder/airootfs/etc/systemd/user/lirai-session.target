@@ -1,0 +1,9 @@
+[Unit]
+Description=Lirai OS Minimal Wayland User Session Target
+Documentation=file:///etc/lirai/AGENT_SYSTEM.md
+BindsTo=graphical-session.target
+After=graphical-session.target
+# Always-on lightweight base (~380-450 MB RAM total in Pure OS Mode).
+# lirai-brain.service and lirai-voice.service are intentionally NOT hard-required here
+# so Pure OS Mode / AI Off keeps them completely stopped and disabled (0 MB RAM).
+Wants=lirai-core.service lirai-hud.service

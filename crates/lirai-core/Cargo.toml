@@ -1,0 +1,22 @@
+[package]
+name = "lirai-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Lirai OS user-session core daemon (KWin native D-Bus, AT-SPI2, libei virtual mouse, vision grounding, theme engine, App Hub)"
+
+[dependencies]
+lirai-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

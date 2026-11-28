@@ -1,0 +1,67 @@
+# Lirai OS v2.1 — AppArmor Confinement Profile for lirai-hud
+# Always-on Qt6/QML + layer-shell-qt HUD over KDE KWin Minimal (~45-65 MB RAM).
+# Issues Ring 3 physical_nonce on genuine human pointer clicks; cannot touch secrets or /dev/input/*.
+
+abi <abi/3.0>,
+
+#include <tunables/global>
+
+profile lirai-hud /usr/bin/lirai-hud flags=(attach_disconnected) {
+  #include <abstractions/base>
+  #include <abstractions/fonts>
+  #include <abstractions/wayland>
+  #include <abstractions/mesa>
+  #include <abstractions/qt5>
+
+  /usr/bin/lirai-hud mr,
+  /usr/lib/** mr,
+  /usr/lib/qt6/** mr,
+  /usr/share/qt6/** r,
+  /usr/share/icons/** r,
+  /usr/share/lirai/** r,
+  /usr/share/libdrm/** r,
+  /usr/share/zoneinfo/** r,
+  /etc/xdg/** r,
+
+  # On-demand launcher, installer & Pure OS toggle targets from FloatingDock / TopStatusBar
+  /usr/bin/lirai-studio-ui Pux,
+  /usr/bin/calamares Pux,
+  /usr/bin/sudo Pux,
+  /usr/bin/pkexec Pux,
+  /usr/bin/systemctl Pux,
+  /usr/bin/xdg-open Pux,
+  /usr/bin/dolphin Pux,
+  /usr/bin/firefox Pux,
+  /usr/bin/konsole Pux,
+
+  # IPC sockets, Live ISO detection, & Wayland display
+  network unix stream,
+  /run/archiso r,
+  /run/archiso/ r,
+  owner /run/user/[0-9]*/lirai/ rw,
+  owner /run/user/[0-9]*/lirai/** rw,
+  /run/lirai-sys/priv.sock rw,
+  owner /run/user/[0-9]*/wayland-* rw,
+  owner /run/user/[0-9]*/bus rw,
+  /dev/shm/** rwk,
+
+  # Read-only RAM/hardware stats, Mesa shader cache, & user Lirai config (incl. pure-os-mode)
+  @{PROC}/meminfo r,
+  @{PROC}/@{pid}/** r,
+  /sys/devices/** r,
+  /sys/class/** r,
+  owner @{HOME}/.config/lirai/** rw,
+  owner @{HOME}/.cache/** rwk,
+  /dev/dri/** rw,
+
+  # --- HARD SECURITY DENIALS ---
+  deny network inet,
+  deny network inet6,
+  deny /dev/input/** rwx,
+  deny /etc/lirai/** w,
+  deny /etc/shadow r,
+  deny /.lirai_snapshots/** rwk,
+  deny owner @{HOME}/.ssh/** rwk,
+  deny owner @{HOME}/.gnupg/** rwk,
+  deny owner @{HOME}/.local/share/keyrings/** rwk,
+}

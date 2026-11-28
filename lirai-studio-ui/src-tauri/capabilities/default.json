@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default capability for Lirai Studio main window (on-demand, 0 MB RAM idle on close).",
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}

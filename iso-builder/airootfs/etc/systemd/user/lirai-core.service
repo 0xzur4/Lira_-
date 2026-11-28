@@ -1,0 +1,27 @@
+[Unit]
+Description=Lirai Core User Daemon (KWin zbus, AT-SPI2, libei, Vision, Theme Engine, App Hub)
+Documentation=file:///etc/lirai/AGENT_SYSTEM.md
+PartOf=lirai-session.target
+After=graphical-session.target pipewire.service wireplumber.service
+Wants=pipewire.service
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/mkdir -p -m 0700 %t/lirai
+ExecStart=/usr/bin/lirai-core
+Restart=on-failure
+RestartSec=1s
+Environment=LIRAI_CORE_SOCK=%t/lirai/core.sock
+Environment=LIRAI_PRIV_SOCK=/run/lirai-sys/priv.sock
+Environment=QT_ACCESSIBILITY=1
+Environment=GTK_MODULES=gail:atk-bridge
+Environment=RUST_LOG=info
+
+# Unprivileged User Hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryAccounting=yes
+MemoryMax=256M
+
+[Install]
+WantedBy=lirai-session.target
